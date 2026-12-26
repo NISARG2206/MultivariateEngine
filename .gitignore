@@ -1,0 +1,39 @@
+# Python / Virtual Environments
+venv/
+env/
+.venv/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Database & Runtime State
+*.db
+*.sqlite
+*.sqlite3
+clinical_data.db
+clinical_data.db-journal
+clinical_data.db-shm
+clinical_data.db-wal
+
+# Dynamic / Local User & Signal State
+registered_users.json
+trigger.flag
+trigger_config.json
+
+# Logs & Temporary Files
+*.log
+logs/
+tmp/
+temp/
+
+# IDE & OS Files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db

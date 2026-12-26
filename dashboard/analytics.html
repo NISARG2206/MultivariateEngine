@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Drill-Down | Bio-Surveillance Engine</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="src/styles/theme.css?v=7">
+    <link rel="stylesheet" href="src/styles/main.css?v=7">
+
+    <style>
+        .page-container {
+            padding: 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 24px;
+            margin-bottom: 30px;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .chart-card {
+            padding: 20px;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        #loadingMsg {
+            text-align: center;
+            padding: 50px;
+            color: var(--primary-color);
+        }
+
+        .empty-analytics {
+            grid-column: 1 / -1;
+            padding: 24px;
+            border-radius: 18px;
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            text-align: center;
+        }
+
+        @media (max-width: 920px) {
+            .header-actions,
+            .charts-container {
+                grid-template-columns: 1fr;
+                display: grid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <div class="header-actions">
+            <div>
+                <a href="index.html" class="btn btn-outline" style="text-decoration: none;">
+                    <i class="fas fa-arrow-left"></i> Back to Main Map
+                </a>
+                <h1 style="margin-top:20px; margin-bottom: 5px;">Drill-Down Analysis: PIN <span id="zipcodeTitle" style="color: var(--primary-color);">----</span></h1>
+                <p style="color: var(--text-muted); margin: 0;">Minute-level synthetic telemetry for the selected surveillance area.</p>
+            </div>
+            <div id="authError" style="display:none; color: #b42318; border: 1px solid #f0b7b7; padding: 15px; border-radius: 12px; background: #fff5f5;">
+                <i class="fas fa-lock"></i> <strong>ACCESS DENIED</strong><br>
+                Clearance Level 2 Required
+            </div>
+        </div>
+
+        <div id="loadingMsg">
+            <i class="fas fa-satellite-dish fa-spin fa-2x"></i>
+            <p style="margin-top: 15px;">Loading clinical drill-down telemetry...</p>
+        </div>
+
+        <div class="charts-container" id="chartsContainer" style="display:none;">
+            <div class="card chart-card">
+                <h3><i class="fas fa-heartbeat" style="color: var(--primary-color);"></i> Core Vital Averages</h3>
+                <div class="chart-wrapper">
+                    <canvas id="vitalsChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card chart-card">
+                <h3><i class="fas fa-vial" style="color: var(--primary-color);"></i> Hematology Averages</h3>
+                <div class="chart-wrapper">
+                    <canvas id="labsChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card chart-card" style="grid-column: span 2;">
+                <h3><i class="fas fa-thermometer-half" style="color: var(--primary-color);"></i> Core Body Temperature</h3>
+                <div class="chart-wrapper">
+                    <canvas id="tempChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="src/api.js?v=7"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const zipcode = urlParams.get('zipcode') || '380001';
+            document.getElementById('zipcodeTitle').textContent = zipcode;
+
+            const data = await fetchZipcodeStats(zipcode);
+            document.getElementById('loadingMsg').style.display = 'none';
+
+            if (!data) {
+                document.getElementById('authError').style.display = 'block';
+                return;
+            }
+
+            if (!data.labels || data.labels.length === 0) {
+                document.getElementById('chartsContainer').style.display = 'grid';
+                document.getElementById('chartsContainer').innerHTML = `
+                    <div class="empty-analytics">
+                        <i class="fas fa-wave-square" style="font-size:1.4rem; margin-bottom: 0.7rem; color: var(--primary-color);"></i>
+                        <div>No minute-level telemetry has accumulated for this PIN yet.</div>
+                        <div style="margin-top:0.35rem;">Try another active PIN from the map or wait a few refresh cycles.</div>
+                    </div>
+                `;
+                return;
+            }
+
+            document.getElementById('chartsContainer').style.display = 'grid';
+
+            Chart.defaults.color = '#475569';
+            Chart.defaults.borderColor = 'rgba(203, 213, 225, 0.7)';
+
+            const commonOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#1f2937',
+                            usePointStyle: true,
+                        }
+                    }
+                },
+                scales: {
+                    x: { grid: { color: 'rgba(226, 232, 240, 0.75)' } },
+                    y: { grid: { color: 'rgba(203, 213, 225, 0.7)' } }
+                }
+            };
+
+            new Chart(document.getElementById('vitalsChart').getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        {
+                            label: 'Avg Heart Rate (bpm)',
+                            data: data.datasets.heart_rate,
+                            borderColor: '#2f6b47',
+                            backgroundColor: 'rgba(47, 107, 71, 0.12)',
+                            borderWidth: 3,
+                            tension: 0.35,
+                            fill: true
+                        }
+                    ]
+                },
+                options: commonOptions
+            });
+
+            new Chart(document.getElementById('labsChart').getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        {
+                            label: 'Platelet Count (k/uL)',
+                            data: data.datasets.platelet_count,
+                            borderColor: '#d69e2e',
+                            backgroundColor: 'rgba(214, 158, 46, 0.12)',
+                            borderWidth: 3,
+                            tension: 0.35,
+                            fill: true
+                        },
+                        {
+                            label: 'WBC (k/uL)',
+                            data: data.datasets.white_blood_cells,
+                            borderColor: '#2563eb',
+                            backgroundColor: 'rgba(37, 99, 235, 0.12)',
+                            borderWidth: 3,
+                            tension: 0.35,
+                            fill: true
+                        }
+                    ]
+                },
+                options: commonOptions
+            });
+
+            new Chart(document.getElementById('tempChart').getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        {
+                            label: 'Avg Temperature (F)',
+                            data: data.datasets.temperature,
+                            borderColor: '#dd6b20',
+                            backgroundColor: 'rgba(221, 107, 32, 0.12)',
+                            borderWidth: 3,
+                            tension: 0.35,
+                            fill: true
+                        }
+                    ]
+                },
+                options: commonOptions
+            });
+        });
+    </script>
+</body>
+</html>

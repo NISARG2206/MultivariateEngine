@@ -1,0 +1,177 @@
+/* ========================================
+   User Profile Section Styles
+======================================== */
+
+.header-user {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: 0.5rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--border-color);
+  flex-wrap: nowrap;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  border: none;
+  transition: all 0.3s ease;
+  flex: 0 1 auto;
+}
+
+.user-info:hover {
+  background: transparent;
+}
+
+.user-avatar {
+  min-width: 0;
+  min-height: 0;
+  padding: 0.65rem 0.85rem;
+  background: linear-gradient(135deg, #2f6b47 0%, #4f8e67 100%);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.7rem;
+  color: white;
+  font-size: 0.95rem;
+  box-shadow: 0 8px 16px rgba(47, 107, 71, 0.18);
+  line-height: 1.2;
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.user-avatar i {
+  font-size: 1rem;
+}
+
+.user-clearance-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.user-clearance-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.user-clearance-level {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.84);
+  white-space: nowrap;
+}
+
+.header-disconnect {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 0.62rem 0.88rem;
+}
+
+.btn-logout {
+  background: rgba(239, 68, 68, 0.2);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #fca5a5;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 0.875rem;
+}
+
+.btn-logout:hover {
+  background: rgba(239, 68, 68, 0.3);
+  color: #fee2e2;
+  transform: scale(1.1);
+}
+
+.auth-buttons {
+  display: flex;
+  gap: 0.875rem;
+}
+
+.auth-buttons .btn-outline {
+  background: transparent;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  color: rgba(255, 255, 255, 0.9);
+  padding: 0.625rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 8px;
+  text-decoration: none;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.auth-buttons .btn-outline:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.5);
+  color: white;
+  transform: translateY(-2px);
+}
+
+.auth-buttons .btn-primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 0.625rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 8px;
+  text-decoration: none;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.auth-buttons .btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
+}
+
+/* Responsive adjustments for header user section */
+@media (max-width: 1024px) {
+  .header-user {
+    width: 100%;
+    justify-content: flex-end;
+    padding-left: 0;
+    margin-left: 0;
+    border-left: none;
+  }
+
+  .user-info {
+    font-size: 0.8125rem;
+  }
+
+  .user-email {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .auth-buttons {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .auth-buttons .btn-outline,
+  .auth-buttons .btn-primary {
+    width: 100%;
+    justify-content: center;
+  }
+}

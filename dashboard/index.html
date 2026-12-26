@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bio-Surveillance Dashboard</title>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="src/styles/theme.css?v=7">
+    <link rel="stylesheet" href="src/styles/main.css?v=7">
+    <link rel="stylesheet" href="src/styles/user-section.css?v=7">
+</head>
+
+<body>
+    <div class="dashboard-container">
+        <header class="dashboard-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <div class="header-icon">
+                        <i class="fas fa-shield-virus"></i>
+                    </div>
+                    <div>
+                        <h1>Multivariate Bio-Surveillance Engine</h1>
+                        <p class="header-subtitle">
+                            <i class="fas fa-map-marker-alt"></i> Demo Operations
+                            <span>|</span>
+                            <i class="fas fa-satellite-dish"></i> Synthetic Stream Active
+                        </p>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <div class="header-info">
+                        <i class="fas fa-clock"></i>
+                        <div>
+                            <span class="info-label">Last Refresh</span>
+                            <span class="info-value" id="lastUpdateTime">--:--:--</span>
+                        </div>
+                    </div>
+                    <div class="header-info">
+                        <i class="fas fa-wave-square"></i>
+                        <div>
+                            <span class="info-label">Pipeline</span>
+                            <span class="status-badge active">Online</span>
+                        </div>
+                    </div>
+                    <div class="header-user" id="userSection">
+                        <div class="user-info" id="userInfo">
+                            <div class="user-avatar" id="userDisplay">
+                                <i class="fas fa-user-shield"></i> --
+                            </div>
+                        </div>
+                        <button class="btn btn-outline header-disconnect" id="logoutBtn" title="Disconnect">
+                            <i class="fas fa-power-off"></i> Disconnect
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="dashboard-main">
+            <aside class="dashboard-sidebar">
+                <section class="section">
+                    <h2 class="section-title">
+                        <i class="fas fa-chart-line"></i> Key Metrics
+                    </h2>
+                    <div class="metrics-grid" id="metricsGrid"></div>
+                </section>
+
+                <section class="section">
+                    <h2 class="section-title">
+                        <i class="fas fa-filter"></i> Filters
+                    </h2>
+                    <div class="filter-group">
+                        <label for="severityFilter">Severity Level</label>
+                        <select id="severityFilter" class="form-control">
+                            <option value="all">All Severities</option>
+                            <option value="critical">Critical</option>
+                            <option value="high">High</option>
+                            <option value="medium">Medium</option>
+                            <option value="low">Low</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="dateRangeFilter">Time Period</label>
+                        <select id="dateRangeFilter" class="form-control">
+                            <option value="realtime">Real-time</option>
+                            <option value="24h">Last 24 Hours</option>
+                            <option value="7d">Last 7 Days</option>
+                            <option value="30d">Last 30 Days</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="zipcodeSearch">Search PIN Code</label>
+                        <input type="text" id="zipcodeSearch" class="form-control" placeholder="e.g., 380001">
+                    </div>
+                    <button id="applyFilters" class="btn btn-primary btn-block">Apply Filters</button>
+                    <button id="exportData" class="btn btn-secondary btn-block">Export Data</button>
+                </section>
+
+                <section class="section">
+                    <h2 class="section-title">
+                        <i class="fas fa-map-marked-alt"></i> Top Active Areas
+                    </h2>
+                    <div class="affected-areas-list" id="affectedAreasList"></div>
+                </section>
+
+                <section class="section presentation-console" id="presentationConsole" style="display:none;">
+                    <h2 class="section-title">
+                        <i class="fas fa-flask-vial"></i> Presentation Console
+                    </h2>
+                    <div id="presentationStatus" class="console-status"></div>
+                    <div class="console-config-grid">
+                        <div class="filter-group">
+                            <label for="injectionZipcode">Target PIN</label>
+                            <select id="injectionZipcode" class="form-control"></select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="injectionProfile">Anomaly Preset</label>
+                            <select id="injectionProfile" class="form-control"></select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="injectionIntensity">Intensity</label>
+                            <select id="injectionIntensity" class="form-control"></select>
+                        </div>
+                    </div>
+                    <div class="console-hint" id="selectedAnomalyDescription">
+                        Choose a preset anomaly signature to inject during the presentation.
+                    </div>
+                    <div id="latestDetection" class="console-detection-wrap"></div>
+                    <div class="console-actions">
+                        <button id="triggerOutbreakBtn" class="btn btn-primary btn-block">
+                            <i class="fas fa-radiation"></i> Launch Injection
+                        </button>
+                        <button id="clearOutbreakBtn" class="btn btn-secondary btn-block">
+                            <i class="fas fa-rotate-left"></i> Reset Stream
+                        </button>
+                    </div>
+                    <div class="console-utility-links">
+                        <a id="openDiagnostics" class="btn btn-secondary btn-block" href="diagnostics.html">
+                            <i class="fas fa-microscope"></i> Open Diagnostics
+                        </a>
+                        <a id="openBackendView" class="btn btn-outline btn-block" href="backend.html">
+                            <i class="fas fa-server"></i> Open Backend Demo View
+                        </a>
+                    </div>
+                </section>
+            </aside>
+
+            <main class="dashboard-content">
+                <div class="time-controls-bar">
+                    <div class="time-controls-left">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span class="control-label">View Period</span>
+                        <div class="time-buttons">
+                            <button class="time-btn active" data-window="realtime">
+                                <i class="fas fa-bolt"></i> Real-time
+                            </button>
+                            <button class="time-btn" data-window="24h">
+                                <i class="fas fa-clock"></i> 24h
+                            </button>
+                            <button class="time-btn" data-window="7d">
+                                <i class="fas fa-calendar-week"></i> 7d
+                            </button>
+                            <button class="time-btn" data-window="30d">
+                                <i class="fas fa-calendar"></i> 30d
+                            </button>
+                        </div>
+                    </div>
+                    <div class="legend">
+                        <span class="legend-label">Anomaly Intensity</span>
+                        <div class="legend-items">
+                            <span class="legend-item"><span class="legend-color low"></span> Low</span>
+                            <span class="legend-item"><span class="legend-color medium"></span> Medium</span>
+                            <span class="legend-item"><span class="legend-color high"></span> High</span>
+                            <span class="legend-item"><span class="legend-color critical"></span> Critical</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="map-section">
+                    <div id="map" class="map-container"></div>
+                </div>
+
+                <div class="dashboard-tabs">
+                    <button class="tab-btn active" data-tab="alerts">
+                        <i class="fas fa-exclamation-triangle"></i> Recent Alerts
+                    </button>
+                    <button class="tab-btn" data-tab="trends">
+                        <i class="fas fa-chart-area"></i> Trends
+                    </button>
+                    <button class="tab-btn" data-tab="distribution">
+                        <i class="fas fa-chart-bar"></i> Distribution
+                    </button>
+                </div>
+
+                <div class="tab-content">
+                    <div class="tab-pane active" id="alertsTab">
+                        <div class="alerts-table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>PIN Code</th>
+                                        <th>Area</th>
+                                        <th>Severity</th>
+                                        <th>Anomaly Type</th>
+                                        <th>Score</th>
+                                        <th>Time</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="alertsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane" id="trendsTab">
+                        <div class="charts-grid">
+                            <div class="chart-card">
+                                <h3>Alert Trends (7 Days)</h3>
+                                <canvas id="trendsChart"></canvas>
+                            </div>
+                            <div class="chart-card">
+                                <h3>Severity Distribution</h3>
+                                <canvas id="severityChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane" id="distributionTab">
+                        <div class="chart-card full-width">
+                            <h3>Anomaly Distribution by Area</h3>
+                            <canvas id="distributionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div id="zipcodeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">PIN Code Details</h2>
+                <button class="modal-close" id="closeModal">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+
+    <script src="src/utils/colors.js"></script>
+    <script src="src/utils/geoJson.js"></script>
+    <script src="src/utils/notifications.js"></script>
+    <script src="src/api.js?v=7"></script>
+    <script src="src/components/StatsCards.js?v=7"></script>
+    <script src="src/components/AlertList.js?v=7"></script>
+    <script src="src/components/ZipcodePopup.js?v=7"></script>
+    <script src="src/components/Charts.js?v=7"></script>
+    <script src="src/scripts/auth-handler.js?v=2"></script>
+    <script src="src/map.js?v=7"></script>
+    <script src="src/main.js?v=8"></script>
+</body>
+
+</html>

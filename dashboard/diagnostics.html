@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Model Diagnostics | Bio-Surveillance Engine</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/styles/theme.css?v=7">
+  <link rel="stylesheet" href="src/styles/main.css?v=7">
+
+  <style>
+    body {
+      min-height: 100vh;
+    }
+
+    .page-container {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 32px 24px 48px;
+    }
+
+    .header-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .diag-callout {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 20px;
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #edf6f0 0%, #f8fbf8 100%);
+      border: 1px solid var(--border-color);
+    }
+
+    .diag-callout strong {
+      display: block;
+      font-family: var(--font-display);
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .diag-rule-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.55rem 0.85rem;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid #bfd5c5;
+      color: var(--primary-color);
+      font-family: var(--font-display);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .diag-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      height: 320px;
+      width: 100%;
+    }
+
+    .signal-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .signal-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: center;
+      padding: 14px 16px;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      background: #f8fbf8;
+    }
+
+    .signal-item strong {
+      color: var(--text-primary);
+      display: block;
+      margin-bottom: 4px;
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+    }
+
+    .signal-meta {
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+
+    .signal-score {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      min-width: 94px;
+      padding: 0.65rem 0.8rem;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid #d6e1d4;
+      color: var(--primary-color);
+      font-weight: 800;
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      text-align: right;
+    }
+
+    .signal-score span {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    #authError {
+      display: none;
+      color: #b42318;
+      border: 1px solid #f0b7b7;
+      padding: 15px;
+      border-radius: 12px;
+      background: #fff5f5;
+    }
+
+    .empty-copy {
+      color: var(--text-muted);
+      padding: 18px 0 2px;
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 980px) {
+      .summary-grid,
+      .diag-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .diag-callout {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-container">
+    <div class="header-actions">
+      <div>
+        <a href="index.html" class="btn btn-outline" style="text-decoration:none;">
+          <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+        <h1 style="margin-top: 18px; margin-bottom: 6px;">Model Diagnostics</h1>
+        <p style="color: var(--text-muted); margin: 0;">Transparent model signals across the synthetic NHANES-seeded surveillance stream.</p>
+      </div>
+      <div id="authError">
+        <i class="fas fa-lock"></i> <strong>ACCESS DENIED</strong><br>
+        Clearance Level 2 Required
+      </div>
+    </div>
+
+    <div id="diagContent" style="display:none;">
+      <div class="diag-callout">
+        <div>
+          <strong>Detection Rule</strong>
+          <div style="color: var(--text-secondary); line-height: 1.45;">
+            The multivariate engine flags a candidate event when the combined drift exceeds the baseline by more than 3 standard deviations.
+          </div>
+        </div>
+        <div class="diag-rule-chip">
+          <i class="fas fa-sigma"></i> Threshold: &gt; 3 SD
+        </div>
+      </div>
+
+      <div class="summary-grid" id="summaryGrid"></div>
+
+      <div class="diag-grid">
+        <div>
+          <div class="chart-card">
+            <h3><i class="fas fa-wave-square" style="color: var(--primary-color);"></i> Recent Anomaly Scores</h3>
+            <div class="chart-wrapper"><canvas id="scoreTrend"></canvas></div>
+          </div>
+
+          <div class="chart-card" style="margin-top:20px;">
+            <h3><i class="fas fa-map-location-dot" style="color: var(--primary-color);"></i> Drift Drivers</h3>
+            <div id="signalList" class="signal-list"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="chart-card">
+            <h3><i class="fas fa-chart-pie" style="color: var(--primary-color);"></i> Severity Mix</h3>
+            <div class="chart-wrapper"><canvas id="severityMix"></canvas></div>
+          </div>
+
+          <div class="chart-card" style="margin-top:20px;">
+            <h3><i class="fas fa-crosshairs" style="color: var(--primary-color);"></i> Detection Focus</h3>
+            <div id="hotspotSummary" class="signal-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="src/api.js?v=7"></script>
+  <script>
+    const chartDefaults = {
+      color: '#475569',
+      borderColor: 'rgba(203, 213, 225, 0.7)'
+    };
+
+    function renderSummaryCards(data) {
+      const counts = data.counts || {};
+      const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
+      const summaryGrid = document.getElementById('summaryGrid');
+      const topFeature = (data.feature_drift || [])[0];
+      const hotspot = data.hotspot;
+      const threshold = data.threshold_rule || {};
+
+      const cards = [
+        {
+          label: 'Tracked Detections',
+          value: total,
+          sub: 'Latest 200 anomaly evaluations'
+        },
+        {
+          label: 'Scenario State',
+          value: data.outbreak_active ? 'Injected' : 'Baseline',
+          sub: data.outbreak_active ? 'Presentation injection is active' : 'Ambient stream only'
+        },
+        {
+          label: 'Primary Driver',
+          value: topFeature ? formatFeature(topFeature.feature) : 'Insufficient data',
+          sub: topFeature ? `Average driver strength ${topFeature.avg_zscore} z` : 'Awaiting more detections'
+        },
+        {
+          label: 'Decision Threshold',
+          value: threshold.threshold ? `>${threshold.threshold} SD` : '>3 SD',
+          sub: threshold.type ? `${threshold.type} scoring` : 'Multivariate z-score rule'
+        },
+        {
+          label: 'Hotspot',
+          value: hotspot ? hotspot.zipcode : 'None',
+          sub: hotspot ? `${hotspot.area || 'Unknown'} • ${hotspot.count} detections` : 'No hotspot available'
+        }
+      ];
+
+      summaryGrid.innerHTML = cards.map(card => `
+        <div class="metric-card medium">
+          <div class="metric-value" style="font-size:1.3rem;">${card.value}</div>
+          <div class="metric-label">${card.label}</div>
+          <div style="margin-top:8px; color: var(--text-muted); font-size:0.82rem; line-height:1.4;">${card.sub}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderSignalList(data) {
+      const signalList = document.getElementById('signalList');
+      const hotspotSummary = document.getElementById('hotspotSummary');
+      const drift = data.feature_drift || [];
+      const hotspot = data.hotspot;
+
+      signalList.innerHTML = drift.length ? drift.map(item => `
+        <div class="signal-item">
+          <div>
+            <strong>${formatFeature(item.feature)}</strong>
+            <div class="signal-meta">Average z-score ${item.avg_zscore}. Peak excursion ${item.peak_zscore} z from the rolling baseline.</div>
+          </div>
+          <div class="signal-score">${item.avg_zscore}<span>avg z</span></div>
+        </div>
+      `).join('') : '<div class="empty-copy">Drift ranking will appear once the engine accumulates anomalies above the >3 SD rule.</div>';
+
+      hotspotSummary.innerHTML = `
+        <div class="signal-item">
+          <div>
+            <strong>${hotspot ? hotspot.zipcode : 'No hotspot yet'}</strong>
+            <div class="signal-meta">${hotspot ? (hotspot.area || 'Unknown area') : 'The engine has not locked onto a recurring cluster yet.'}</div>
+          </div>
+          <div class="signal-score">${hotspot ? hotspot.count : '--'}<span>alerts</span></div>
+        </div>
+        <div class="signal-item">
+          <div>
+            <strong>Interpretation</strong>
+            <div class="signal-meta">${data.outbreak_active ? 'A presentation injection is active, so the drift profile should intensify around the selected PIN and rise above the >3 SD threshold more often.' : 'Baseline mode is active, so detections should stay more sparse and distributed across the map.'}</div>
+          </div>
+          <div class="signal-score">${data.outbreak_active ? 'Live' : 'Base'}<span>mode</span></div>
+        </div>
+      `;
+    }
+
+    function formatFeature(value) {
+      return String(value || '')
+        .split('_')
+        .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(' ');
+    }
+
+    function buildCharts(data) {
+      Chart.defaults.color = chartDefaults.color;
+      Chart.defaults.borderColor = chartDefaults.borderColor;
+
+      const counts = data.counts || {};
+      new Chart(document.getElementById('severityMix').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Critical', 'High', 'Medium', 'Low'],
+          datasets: [{
+            data: [counts.critical || 0, counts.high || 0, counts.medium || 0, counts.low || 0],
+            backgroundColor: ['#c53030', '#dd6b20', '#d69e2e', '#2f855a'],
+            borderColor: '#ffffff',
+            borderWidth: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true } }
+          }
+        }
+      });
+
+      const recent = (data.recent || []).slice().reverse();
+      new Chart(document.getElementById('scoreTrend').getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: recent.map((point, idx) => `${idx + 1}`),
+          datasets: [{
+            label: 'Confidence score',
+            data: recent.map(point => point.score || 0),
+            borderColor: '#2f6b47',
+            backgroundColor: 'rgba(47, 107, 71, 0.12)',
+            borderWidth: 3,
+            tension: 0.35,
+            fill: true,
+            pointRadius: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { min: 0, max: 1, grid: { color: chartDefaults.borderColor } },
+            x: { grid: { color: 'rgba(226, 232, 240, 0.75)' } }
+          },
+          plugins: {
+            legend: { display: true, labels: { usePointStyle: true } }
+          }
+        }
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const data = await fetchModelDiagnostics().catch(() => null);
+      if (!data) {
+        document.getElementById('authError').style.display = 'block';
+        return;
+      }
+
+      document.getElementById('diagContent').style.display = 'block';
+      renderSummaryCards(data);
+      renderSignalList(data);
+      buildCharts(data);
+    });
+  </script>
+</body>
+</html>
